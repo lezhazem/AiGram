@@ -1,4 +1,5 @@
-// Мессенджер: сервер без зависимостей (Node.js 18+).
+
+  // Мессенджер: сервер без зависимостей (Node.js 18+).
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const PORT = process.env.PORT || 3000, ADMIN = 'lehaeh', DAY = 864e5;
 const FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
@@ -237,22 +238,3 @@ http.createServer(async (req, res) => {
       if (!me || !cid) return send(res, 401, { error: 'Нужно войти' });
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
       res.write(': ok\n\n'); clients[cid] = { res, me, subs: {} }; D.seen[me] = Date.now(); dirty = true; notify('presence');
-      const ka = setInterval(() => { res.write(': ping\n\n'); D.seen[me] = Date.now(); dirty = true; }, 25000);
-      req.on('close', () => { clearInterval(ka); if (clients[cid] && clients[cid].res === res) delete clients[cid]; D.seen[me] = Date.now(); dirty = true; notify('presence'); });
-      return;
-    }
-    if (url.pathname.startsWith('/api/')) return await api(req, res, url);
-    if (url.pathname === '/' || url.pathname === '/index.html') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(index()); }
-    res.writeHead(404); res.end('Not found');
-  } catch (e) {
-    if (e instanceof HttpErr) return send(res, e.code, { error: e.message });
-    console.error(e); send(res, 500, { error: 'Ошибка сервера' });
-  }
-}).listen(PORT, () => console.log('Сервер запущен на порту ' + PORT));
-
-// удаляем истёкшие статусы вместе с фото
-setInterval(() => {
-  const now = Date.now(), st = col('statuses');
-  Object.entries(st).forEach(([id, s]) => { if (s.exp < now) { if (s.photo) delete col('photos')[s.photo]; delete st[id]; dirty = true; } });
-  notify('statuses');
-}, 3600000);
