@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Мессенджер</title>
+<style>
+:root{--bg:#fff;--chatbg:#dfe9d5;--line:#e6e8eb;--text:#111;--sub:#7a8591;--acc:#3390ec;--out:#e3f6c8;--in:#fff;--hover:#f1f3f5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#17212b;--chatbg:#0e1621;--line:#0e1621;--text:#f1f3f5;--sub:#7f91a4;--out:#2b5278;--in:#182533;--hover:#202b36}}
+:root[data-theme="dark"]{--bg:#17212b;--chatbg:#0e1621;--line:#0e1621;--text:#f1f3f5;--sub:#7f91a4;--out:#2b5278;--in:#182533;--hover:#202b36}
+:root[data-theme="light"]{--bg:#fff;--chatbg:#dfe9d5;--line:#e6e8eb;--text:#111;--sub:#7a8591;--out:#e3f6c8;--in:#fff;--hover:#f1f3f5}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;overflow:hidden}
+#app{display:flex;height:100%}
+#side{width:340px;border-right:1px solid var(--line);display:flex;flex-direction:column}
+#me{padding:12px 14px;font-weight:600}#st{font-size:12px;color:var(--sub);font-weight:400}
+#nr,#sq{margin:0 10px 8px;border:0;border-radius:20px;padding:9px 14px;background:var(--hover);color:var(--text);font-size:14px;outline:0}
+#list{overflow-y:auto;flex:1}
+.ch{display:flex;gap:10px;padding:9px 12px;cursor:pointer;align-items:center}
+.ch:hover{background:var(--hover)}.ch.on{background:var(--acc);color:#fff}.ch.on .sub{color:#dbe9f7}
+.av{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:600;font-size:18px}
+.mid{flex:1;min-width:0}.row{display:flex;justify-content:space-between;gap:8px}
+.nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{color:var(--sub);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd{background:var(--acc);color:#fff;border-radius:11px;font-size:12px;min-width:21px;padding:1px 6px;text-align:center}
+.ch.on .bd{background:#fff;color:var(--acc)}
+#main{flex:1;display:flex;flex-direction:column;background:var(--chatbg);min-width:0}
+#hd{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+#hd .av{width:40px;height:40px;font-size:16px}
+button{border:0;background:none;color:var(--acc);cursor:pointer;font-size:20px;padding:6px 8px}
+#back{display:none}#hs{font-size:13px;color:var(--sub)}
+#msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:4px}
+.m{max-width:min(75%,480px);padding:6px 10px 4px;border-radius:14px;background:var(--in);font-size:15px;line-height:1.35;word-wrap:break-word;white-space:pre-wrap;align-self:flex-start;border-bottom-left-radius:4px}
+.m.o{align-self:flex-end;background:var(--out);border-bottom-left-radius:14px;border-bottom-right-radius:4px}
+.m small{display:block;text-align:right;font-size:11px;color:var(--sub);margin-top:1px}
+.sn{font-size:13px;font-weight:600;margin-bottom:1px}
+.empty{margin:auto;background:#0004;color:#fff;padding:6px 14px;border-radius:14px;font-size:14px}
+#bar{display:flex;gap:8px;padding:8px 10px;background:var(--bg);align-items:flex-end}
+#in{flex:1;border:0;outline:0;resize:none;max-height:120px;background:var(--hover);color:var(--text);border-radius:18px;padding:10px 14px;font:inherit;font-size:15px}
+#send{background:var(--acc);color:#fff;width:42px;height:42px;border-radius:50%;font-size:18px}
+#login{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;z-index:9;padding:20px}
+#login input{padding:12px 16px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--hover);color:var(--text);width:min(300px,100%);outline:0}
+#login .go{background:var(--acc);color:#fff;border-radius:12px;padding:10px 28px;font-size:16px}
+@media(max-width:700px){#side{width:100%}#main{display:none}#app.chat #side{display:none}#app.chat #main{display:flex}#back{display:block}}
+#pf{position:fixed;inset:0;background:var(--bg);z-index:10;overflow-y:auto;padding-top:env(safe-area-inset-top,0px)}
+#pf[hidden]{display:none}
+.card{margin:0 auto;padding:16px;width:min(520px,100%);display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
+.pb{background:var(--acc);color:#fff;border-radius:10px;padding:10px;font-size:15px}
+#pset h3{margin-top:10px}select{padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--hover);color:var(--text);font-size:15px}
+.big{width:84px;height:84px;font-size:34px}
+#pnick{font-size:20px;font-weight:700}#pun{color:var(--acc)}#pbio{white-space:pre-wrap;font-size:14px}#pj{font-size:12px;color:var(--sub)}
+.card input,.card textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--hover);color:var(--text);font:inherit;font-size:15px;outline:0}
+.btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.btns button{font-size:15px;border-radius:10px;padding:8px 14px;background:var(--hover)}
+#err{color:#e53935;font-size:13px;min-height:16px;text-align:center;max-width:300px}
+#login small{color:var(--sub);font-size:12px;max-width:300px;text-align:center}
+.sn{cursor:pointer}#me{cursor:pointer}
+.m{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#menu{position:fixed;inset:0;background:#0006;z-index:20;display:flex;align-items:flex-end;justify-content:center}#menu[hidden]{display:none}
+.mc{background:var(--bg);width:min(420px,100%);border-radius:16px 16px 0 0;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+.mc button{display:block;width:100%;text-align:left;font-size:17px;padding:14px;color:var(--text);border-radius:10px}
+.mc button:hover{background:var(--hover)}#mdel{color:#e53935!important}
+.ph{display:block;max-width:100%;max-height:320px;min-height:90px;border-radius:10px;margin-bottom:4px;background:var(--hover);cursor:pointer;object-fit:cover}
+#stp{display:flex;gap:8px;overflow-x:auto;padding:2px 10px 8px}
+.sb{flex:none;width:64px;text-align:center;cursor:pointer}.sb .sub{font-size:12px}
+.ring{width:56px;height:56px;border-radius:50%;padding:3px;margin:0 auto 2px;background:linear-gradient(135deg,#3390ec,#a24bd8)}.ring.dim{background:var(--line)}
+.sb .av{width:50px;height:50px;font-size:18px;border:2px solid var(--bg)}
+#sv{position:fixed;inset:0;background:#000;z-index:30;display:flex;flex-direction:column;color:#fff}#sv[hidden]{display:none}
+#svh{display:flex;align-items:center;gap:8px;padding:12px;padding-top:calc(12px + env(safe-area-inset-top,0px))}#svn{flex:1;font-size:14px}
+#sv button{color:#fff}
+#svc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;min-height:0}
+#svc img{max-width:100%;max-height:75%;object-fit:contain}.svt{font-size:24px;text-align:center;white-space:pre-wrap;max-width:90%}
+#sc,#gi{position:fixed;inset:0;background:#0007;z-index:25;display:flex;align-items:center;justify-content:center;padding:16px}#sc[hidden],#gi[hidden]{display:none}
+.card2{background:var(--bg);border-radius:16px;padding:16px;width:min(380px,100%);display:flex;flex-direction:column;gap:10px}
+.card2 textarea{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--hover);color:var(--text);font:inherit;resize:none;outline:0}
+#scp{max-width:100%;max-height:200px;border-radius:10px;display:none;object-fit:contain}
+.av{position:relative}.dot{position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:#4caf50;border:2px solid var(--bg)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:14px;max-width:90%;text-align:center}
+#pset input[type=checkbox]{width:auto;margin-right:8px}
+#pinb{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--bg);border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}#pinb[hidden]{display:none}#pint{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rb{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--bg);border-left:3px solid var(--acc);font-size:13px}#rb[hidden]{display:none}#rbt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sub)}
+#rec{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg)}#rec[hidden]{display:none}
+#spn{display:flex;flex-wrap:wrap;gap:4px;padding:8px;background:var(--bg);max-height:180px;overflow-y:auto}#spn[hidden]{display:none}#spn button{font-size:34px;padding:2px 6px}
+.q{border-left:3px solid var(--acc);padding:2px 8px;margin-bottom:4px;font-size:13px;opacity:.85;cursor:pointer}
+.rx{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.rx span{background:var(--hover);border-radius:12px;padding:1px 8px;font-size:13px;cursor:pointer}.rx span.me{outline:1.5px solid var(--acc)}
+.m audio{width:240px;max-width:100%;height:40px}.m video{max-width:100%;max-height:300px;border-radius:10px;background:#000}
+.fl{display:flex;gap:8px;align-items:center;color:inherit;text-decoration:none}.fl b{display:block;font-size:14px}.fl i{font-size:12px;color:var(--sub);font-style:normal}
+.m.sk{background:transparent!important}.stk{font-size:84px;line-height:1.1}.m.hl{outline:2px solid var(--acc)}
+.mc .mre{display:flex;justify-content:space-around;padding:6px 0 10px}.mc .mre button{display:inline-block;width:auto;text-align:center;font-size:26px;padding:4px 8px}
+#wp{position:fixed;inset:0;background:#0007;z-index:25;display:flex;align-items:center;justify-content:center;padding:16px}#wp[hidden]{display:none}
+#wpg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#wpg div{height:64px;border-radius:10px;cursor:pointer;border:2px solid transparent}#wpg div.on{border-color:var(--acc)}
+#hd #wpb{margin-left:auto}
+#banb{background:#e53935;color:#fff;padding:8px 12px;font-size:13px}#banb[hidden]{display:none}
+#rp{position:fixed;inset:0;background:#0007;z-index:25;display:flex;align-items:center;justify-content:center;padding:16px}#rp[hidden]{display:none}
+/* прокрутка на маленьких экранах (с открытой клавиатурой) */
+#login{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;gap:10px}
+#login>:first-child{margin-top:auto}#login>:last-child{margin-bottom:auto}
+.card2{max-height:100%;overflow-y:auto}
+.mc{max-height:90%;overflow-y:auto}
+</style>
+</head>
+<body>
+<div id="login"><h2>Мессенджер</h2>
+ <input id="un" placeholder="Юзернейм (a–z, 0–9, _)" maxlength="20" autocapitalize="none" autocomplete="off">
+ <input id="nk" placeholder="Никнейм (любой язык)" maxlength="30">
+ <input id="ph" type="tel" placeholder="Номер телефона (+7…)" autocomplete="off"><input id="pw" type="password" placeholder="Облачный пароль (от 6 символов)" autocomplete="off">
+ <input id="srv" placeholder="Адрес сервера, например https://имя.onrender.com" style="display:none" autocapitalize="none" autocomplete="off"><div id="srvs" class="sub" style="text-align:center;max-width:300px"></div><div id="err"></div><button class="go" id="go">Продолжить</button>
+ <button id="mode" style="font-size:14px">У меня уже есть аккаунт с паролем</button>
+ <button id="srvb" style="font-size:13px">⚙ Адрес сервера</button>
+ <small>Юзернейм уникален и меняться не будет, никнейм можно менять в профиле. Пароль восстановить нельзя, запомните его. Войти можно по юзернейму или номеру телефона.</small></div>
+<div id="pf" hidden><div class="card">
+ <div style="align-self:flex-start"><button id="pclose">← Назад</button></div>
+ <div class="av big" id="pav"></div><div id="pnick"></div><div id="pun"></div><div id="pbio"></div><div id="pj"></div><div id="pse" class="sub"></div><div id="pph" class="sub"></div><div id="pal" style="display:none;width:100%;flex-direction:column;gap:8px"><input id="pali" maxlength="30" placeholder="Своё имя для этого человека (видно только вам)"><button id="pals" class="pb" style="background:var(--hover);color:var(--text)">Сохранить имя</button></div><div id="pfc" class="sub"></div><button id="pfb" class="pb" style="display:none;width:100%"></button><button id="pst" class="pb" style="display:none;width:100%">Смотреть статус</button><button id="pct" class="pb" style="display:none;width:100%"></button><button id="pbl" class="pb" style="display:none;width:100%;background:#e53935"></button><div id="pban" style="display:none;width:100%;flex-direction:column;gap:8px"><div id="pbs" class="sub"></div><input id="pbt" placeholder="Время: 10s, 5m, 2h, 7d или навсегда"><input id="pbr" placeholder="Причина"><button id="pbb" class="pb" style="background:#e53935">Забанить</button><button id="pbu" class="pb" style="display:none">Снять бан</button></div><button id="prp" class="pb" style="display:none;width:100%;background:var(--hover);color:var(--text)">🚩 Пожаловаться</button><button id="pdm" class="pb" style="display:none;width:100%">Написать сообщение</button>
+ <div id="pset" style="display:none;width:100%;flex-direction:column;gap:10px;text-align:left">
+  <h3>Профиль</h3><div style="display:flex;gap:8px"><button id="avb" class="pb">📷 Сменить фото</button><button id="avd" class="pb" style="background:var(--hover);color:var(--text)">Убрать фото</button></div><input id="avf" type="file" accept="image/*" hidden><input id="enk" maxlength="30" placeholder="Никнейм"><textarea id="ebio" rows="3" maxlength="200" placeholder="О себе"></textarea><button id="psave" class="pb">Сохранить профиль</button>
+  <h3>Облачный пароль</h3><div id="pwst" class="sub"></div>
+  <input id="pw0" type="password" placeholder="Текущий пароль" style="display:none"><input id="pw1" type="password" placeholder="Новый пароль (от 6 символов)">
+  <button id="pwsave" class="pb">Сохранить пароль</button><button id="pwdel" class="pb" style="display:none">Убрать пароль</button>
+  <h3>Номер телефона</h3><div id="phst" class="sub"></div><input id="phs" type="tel" placeholder="+79001234567"><button id="phb" class="pb">Привязать номер</button><h3 id="rph" style="display:none">Жалобы</h3><div id="rpl" class="sub" style="display:none"></div>
+  <h3>Приватность</h3>
+  <label class="sub"><input type="checkbox" id="sshp">Показывать мой номер телефона в профиле</label>
+  <label class="sub"><input type="checkbox" id="shs">Скрыть время последнего визита (будет «был(а) недавно»)</label>
+  <div class="sub">Кто может мне писать</div>
+  <select id="sdm"><option value="all">Все</option><option value="contacts">Только мои контакты</option><option value="none">Никто</option></select>
+  <h3>Чёрный список</h3><div id="sbl" class="sub"></div>
+  <h3>Тема</h3><select id="theme"><option value="auto">Как в системе</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select>
+  <button id="pout" class="pb" style="background:#e53935">Выйти из аккаунта</button><div id="pmsg" class="sub"></div>
+ </div>
+</div></div>
+<div id="sv" hidden><div id="svh"><div id="svn"></div><span id="svi"></span><button id="svd">🗑</button><button id="svx">✕</button></div><div id="svc"></div></div>
+<div id="sc" hidden><div class="card2"><b>Новый статус (исчезнет через 24 часа)</b><textarea id="sct" rows="3" maxlength="200" placeholder="Текст статуса"></textarea><img id="scp" alt=""><input id="scf" type="file" accept="image/*" hidden><button class="pb" id="scph">📷 Добавить фото</button><button class="pb" id="scok">Опубликовать</button><button id="sccl" style="font-size:15px">Отмена</button><div class="sub" id="scm"></div></div></div>
+<div id="gi" hidden><div class="card2"><b id="gin"></b><div id="gid" class="sub"></div><div id="gic" class="sub"></div><div id="gim" style="max-height:160px;overflow-y:auto"></div><textarea id="gie" rows="2" maxlength="200" placeholder="Описание группы" style="display:none"></textarea><button class="pb" id="gij"></button><button class="pb" id="gis" style="display:none">Сохранить описание</button><button class="pb" id="gix" style="display:none;background:#e53935">Удалить группу</button><button id="gicl" style="font-size:15px">Закрыть</button></div></div>
+<div id="wp" hidden><div class="card2"><b>Обои чата</b><div id="wpg"></div><label class="sub"><input type="checkbox" id="wpo" checked style="width:auto;margin-right:8px">Только для этого чата</label><input id="wpf" type="file" accept="image/*" hidden><button class="pb" id="wpu">📷 Своё фото</button><button class="pb" id="wpr" style="background:var(--hover);color:var(--text)">Сбросить</button><button id="wpc" style="font-size:15px">Закрыть</button></div></div>
+<div id="rp" hidden><div class="card2"><b id="rpt">Жалоба</b><textarea id="rpx" rows="3" maxlength="300" placeholder="Что случилось? Опишите причину"></textarea><button class="pb" id="rpok">Отправить жалобу</button><button id="rpcl" style="font-size:15px">Отмена</button><div class="sub">Жалоба уходит администратору. Если вы жалуетесь на сообщение, администратор увидит его текст.</div></div></div>
+<div id="menu" hidden><div class="mc"><div id="mre" class="mre"></div><button id="mreply">↩ Ответить</button><button id="mpin">📌 Закрепить</button><button id="mrep">🚩 Пожаловаться</button><button id="mcopy">Копировать</button><button id="mdel">Удалить</button><button id="mcancel">Отмена</button></div></div>
+<div id="app">
+ <div id="side"><div id="me"><span id="mn"></span> <span id="rpb" style="color:#e53935"></span><div id="st">Подключение…</div></div><div id="stp"></div><input id="sq" placeholder="Поиск людей и групп" autocapitalize="none" autocomplete="off"><div id="sr"></div><input id="nr" placeholder="Создать группу: введите название"><div id="list"></div></div>
+ <div id="main">
+  <div id="hd"><button id="back">←</button><div class="av" id="hav"></div><div><div class="nm" id="hn"></div><div id="hs"></div></div><button id="wpb" title="Обои чата">🖼</button></div>
+  <div id="pinb" hidden><span id="pint"></span><button id="pinx" style="font-size:16px">✕</button></div>
+  <div id="msgs"></div>
+  <div id="banb" hidden></div>
+  <div id="rb" hidden><div id="rbt"></div><button id="rbx" style="font-size:16px">✕</button></div>
+  <div id="spn" hidden></div>
+  <div id="rec" hidden><span style="color:#e53935">●</span><span id="rect">0:00</span><span style="flex:1"></span><button id="recx">🗑</button><button id="recs">➤</button></div>
+  <div id="bar"><button id="att">📎</button><input id="file" type="file" hidden><button id="stk">😊</button><textarea id="in" rows="1" placeholder="Сообщение"></textarea><button id="mic">🎤</button><button id="send" style="display:none">➤</button></div>
+ </div>
+</div>
+<script>
+const VER='2026.11.29-store';
+// Адрес вашего сервера для приложения (APK). Впишите между кавычками, например 'https://chat.example.com'.
+// Если страницу отдаёт сам сервер (открыли по ссылке в браузере), оставьте пустым.
+const DEFAULT_SERVER='';
+let TOKEN='',SRV='';try{TOKEN=localStorage.getItem('tok')||'';SRV=localStorage.getItem('srv')||''}catch(e){}
+if(!SRV)SRV=DEFAULT_SERVER;
+const J=async(u,b)=>{let r;try{r=await fetch(SRV+u,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOKEN},body:JSON.stringify(b||{})})}catch(e){throw new Error('Нет связи с сервером'+(SRV?' ('+SRV+')':'')+'. Проверьте адрес (⚙) и интернет')}const d=await r.json().catch(()=>({}));if(r.status===401&&TOKEN&&!/\/api\/(login|register)/.test(u)){try{localStorage.setItem('lost','1');localStorage.removeItem('tok');localStorage.removeItem('un')}catch(e){}location.reload();throw new Error(d.error||'Нужно войти')}if(!r.ok)throw new Error(d.error||('Ошибка '+r.status));return d};
+function mkDb(){
+ const cid=Math.random().toString(36).slice(2),subs={},defs={};let es=null;
+ const snap=docs=>({docs:docs.map(d=>({id:d.id,data:()=>d.data}))});
+ const ensure=()=>{if(es)return;es=new EventSource(SRV+'/api/stream?cid='+cid+'&token='+encodeURIComponent(TOKEN));
+  es.onerror=()=>{J('/api/me').catch(()=>{})};
+  es.onopen=()=>Object.keys(defs).forEach(sid=>J('/api/sub',{cid,sid,...defs[sid]}).catch(()=>{}));
+  es.onmessage=e=>{const m=JSON.parse(e.data),f=subs[m.sid];if(f)f(snap(m.docs))}};
+ const doc=path=>{const i=path.lastIndexOf('/'),coll=path.slice(0,i),id=path.slice(i+1);
+  return{id,
+   get:async()=>{const r=await J('/api/db',{op:'get',coll,id});return{exists:r.exists,id,data:()=>r.data}},
+   set:async d=>{await J('/api/db',{op:'set',coll,id,data:d})},
+   delete:async()=>{await J('/api/db',{op:'delete',coll,id})},
+   acquire:async()=>({acquired:true})}};
+ const Q=(coll,ob,dir,lim)=>({
+  orderBy:(f,d)=>Q(coll,f,d||'asc',lim),limit:n=>Q(coll,ob,dir,n),
+  onSnapshot:(cb,eb)=>{const sid=Math.random().toString(36).slice(2);subs[sid]=cb;defs[sid]={coll,ob,dir,lim};ensure();
+   if(es.readyState===1)J('/api/sub',{cid,sid,...defs[sid]}).catch(e=>eb&&eb(e));
+   return()=>{delete subs[sid];delete defs[sid];J('/api/unsub',{cid,sid}).catch(()=>{})}},
+  add:async d=>{const r=await J('/api/db',{op:'add',coll,data:d});return{id:r.id}},
+  doc:id=>doc(coll+'/'+id)});
+ return{collection:c=>Q(c),doc};
+}
+window.claude={use:async n=>n==='db'?(window.__db||(window.__db=mkDb())):{id:async()=>(me?me.un:null)}};
+const $=s=>document.querySelector(s);
+const time=ts=>new Date(ts).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
+const color=n=>'hsl('+([...n].reduce((a,c)=>a*31+c.charCodeAt(0),7)%360)+',55%,55%)';
+const isDm=k=>k.startsWith('dm:');
+const isG=k=>k.startsWith('g:');
+const peer=k=>k.slice(3).split(':').find(x=>x!==(me&&me.un))||(me&&me.un);
+const dmKey=u=>'dm:'+[me.un,u].sort().join(':');
+const dmMine=k=>!!me&&k.slice(3).split(':').includes(me.un);
+const title=k=>k==='general'?'Общий чат':k==='fav'?'Избранное':isDm(k)?nickU(peer(k)):isG(k)?((groups[k.slice(2)]&&groups[k.slice(2)].name)||'Группа'):k;
+const avKey=k=>isDm(k)?peer(k):title(k);
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const ADMIN='lehaeh';
+let reads={},marked={},stat=[],photoCache={},purged=new Set(),seenSt=new Set(),groups={},mem=[],follows=[],profOpen=null,aliases={},aliasDoc=null,contacts=[],blocked=[],pres={},reacts=[],pins={},replyTo=null,replyRoom=null,reports=[],rpTarget=null,rpMid=null;
+try{seenSt=new Set(JSON.parse(localStorage.getItem('seenst')||'[]'))}catch(e){}
+let db=null,me=null,act=null,by={},extra=[],unread={},seen={},fav=[],profiles={},ready=false;
+try{fav=JSON.parse(ls.get('fav'))||[]}catch(e){}
+const uid=ls.get('uid')||(Math.random().toString(36).slice(2)+Date.now().toString(36));ls.set('uid',uid);
+const nickOf=m=>(m.un&&aliases[m.un])||(m.un&&profiles[m.un]&&profiles[m.un].nick)||m.from||m.un||'?';
+const mine=m=>me&&m.un===me.un;
+const err=t=>{$('#err').textContent=t};
+
+async function startDb(){
+ try{db=window.claude?await claude.use('db'):null}catch(e){db=null}
+ if(!db){$('#st').textContent='Онлайн недоступен';err('Нет связи с сервером');return}
+ $('#st').textContent='Онлайн';
+ initAlias();loadPriv();
+ if(me&&me.un===ADMIN)db.collection('reports').orderBy('ts','desc').limit(500).onSnapshot(sn=>{reports=sn.docs.map(d=>({...d.data(),id:d.id}));renderReports()},()=>{});
+ db.collection('reactions').orderBy('ts','desc').limit(5000).onSnapshot(sn=>{reacts=sn.docs.map(d=>d.data());if(act)renderChat()},()=>{});
+ db.collection('pins').limit(1000).onSnapshot(sn=>{pins={};sn.docs.forEach(d=>{pins[d.id]=d.data()});if(act)renderPin()},()=>{});
+ db.collection('presence').limit(1000).onSnapshot(sn=>{pres={};sn.docs.forEach(d=>{pres[d.id]=d.data()});renderList();if(act)renderHead()},()=>{});
+ db.collection('users').limit(1000).onSnapshot(snap=>{
+  profiles={};snap.docs.forEach(d=>{profiles[d.id]=d.data()});
+  if(me&&profiles[me.un])me=profiles[me.un];if(profOpen)updBan(profOpen);renderBan();
+  renderList();if(act)renderChat();
+ },e=>err('Ошибка: '+(e&&e.message||'нет связи')));
+ db.collection('groups').limit(500).onSnapshot(sn=>{groups={};sn.docs.forEach(d=>{groups[d.id]=d.data()});renderList();if(act)renderHead();if(!$('#gi').hidden)renderGi()},()=>{});
+ db.collection('members').limit(3000).onSnapshot(sn=>{mem=sn.docs.map(d=>d.data());renderList();if(act)renderHead();if(!$('#gi').hidden)renderGi()},()=>{});
+ db.collection('follows').limit(3000).onSnapshot(sn=>{follows=sn.docs.map(d=>d.data());renderStrip();updFollow()},()=>{});
+ db.collection('statuses').orderBy('ts','desc').limit(300).onSnapshot(snap=>{stat=snap.docs.map(d=>({...d.data(),id:d.id}));renderStrip();purge()},()=>{});
+ db.collection('reads').limit(1000).onSnapshot(snap=>{reads={};snap.docs.forEach(d=>{const x=d.data();reads[x.reader+'_'+x.peer]=x.ts});if(act&&isDm(act))renderChat()},()=>{});
+ db.collection('chat').orderBy('ts','desc').limit(300).onSnapshot(snap=>{
+  const all=snap.docs.map(d=>({...d.data(),id:d.id})).reverse(),b={};
+  all.forEach(m=>(b[m.room]=b[m.room]||[]).push(m));
+  for(const r in b){const n=b[r].length;if(seen[r]!==undefined&&r!==act&&n>seen[r]&&(!isDm(r)||dmMine(r))&&(!isG(r)||(groups[r.slice(2)]&&joined(r.slice(2)))))unread[r]=(unread[r]||0)+n-seen[r];seen[r]=n}
+  by=b;renderList();if(act)renderChat();
+ },e=>{$('#st').textContent='Ошибка: '+(e&&e.message||'нет связи')});
+}
+async function hash(pw,un){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode('msg:'+un),iterations:100000,hash:'SHA-256'},k,256);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function normPhone(v){let d=String(v).replace(/\D/g,'');if(d.length===11&&d[0]==='8')d='7'+d.slice(1);return d.length>=10&&d.length<=15?d:null}
+const isPhone=v=>/^\+?[\d\s()\-]{10,}$/.test(v);
+async function phHash(d){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ph:'+d));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function doLogin(id){
+ const bad='Неверные данные для входа';let un=id;
+ if(isPhone(id)){const ph=normPhone(id);if(!ph)return err(bad);
+  try{const sn=await db.doc('phones/'+await phHash(ph)).get();un=sn.exists?sn.data().un:null}catch(e){return err('Ошибка: '+(e&&e.message||e))}}
+ const p=un&&profiles[un];
+ if(!p||!p.pwh||!$('#pw').value)return err(bad);
+ try{const h=await hash($('#pw').value,un);if(h!==p.pwh)return err(bad);ls.set('un',un);ls.set('pwh',h);enter(un)}catch(e){err('Ошибка: '+(e&&e.message||e))}
+}
+let lm=false;
+$('#mode').onclick=()=>{lm=!lm;$('#nk').style.display=lm?'none':'';$('#ph').style.display=lm?'none':'';$('#un').placeholder=lm?'Юзернейм или номер телефона':'Юзернейм (a–z, 0–9, _)';$('#go').textContent=lm?'Войти':'Продолжить';$('#mode').textContent=lm?'Создать новый аккаунт':'У меня уже есть аккаунт с паролем';err('')};
+async function register(){
+ const un=$('#un').value.trim().toLowerCase(),nk=$('#nk').value.trim();err('');
+ if(lm)return doLogin(un);
+ if(!/^[a-z][a-z0-9_]{2,19}$/.test(un))return err('Юзернейм: 3–20 символов, только английские буквы, цифры и _, первая — буква');
+ if(!nk||nk.length>30)return err('Введите никнейм до 30 символов');
+ const ph=normPhone($('#ph').value);if(!ph)return err('Введите номер в международном формате, например +79001234567');
+ if($('#pw').value.length<6)return err('Пароль: минимум 6 символов');
+ if(!db)return err('Онлайн недоступен');
+ $('#go').disabled=true;
+ try{
+  const ref=db.doc('users/'+un);
+  const a=await ref.acquire({holder:uid,ttlMs:5000});
+  if(!a.acquired)return err('Этот юзернейм занят');
+  const s=await ref.get();
+  if(s.exists&&s.data().uid!==uid)return err('Этот юзернейм занят');
+  if(!s.exists){
+   const hh=await phHash(ph),pref=db.doc('phones/'+hh);
+   const pa=await pref.acquire({holder:uid,ttlMs:5000});
+   if(!pa.acquired)return err('Этот номер уже зарегистрирован');
+   const ps=await pref.get();
+   if(ps.exists&&profiles[ps.data().un])return err('Этот номер уже зарегистрирован');
+   const h=await hash($('#pw').value,un);
+   await ref.set({un,nick:nk,bio:'',uid,created:Date.now(),pwh:h,ph:true,phh:hh});
+   await pref.set({un,ts:Date.now()});ls.set('pwh',h)}
+  ls.set('un',un);enter(un);
+ }catch(e){err('Ошибка: '+(e&&e.message||e))}
+ finally{$('#go').disabled=false}
+}
+function enter(un){
+ me=profiles[un]||{un,nick:$('#nk').value.trim()||un,bio:'',uid,created:Date.now()};
+ $('#mn').textContent=me.nick+' · @'+un;$('#login').style.display='none';
+ renderStrip();purge();renderList();if(innerWidth>700&&!act){act='general';renderHead();renderChat();renderList()}
+}
+const rooms=()=>['fav','general',...new Set([...Object.keys(by),...extra].filter(r=>isDm(r)&&dmMine(r)).concat(mem.filter(x=>me&&x.un===me.un&&groups[x.gid]).map(x=>'g:'+x.gid)))];
+const msgsOf=k=>k==='fav'?fav:(by[k]||[]);
+function renderList(){
+ if(me)$('#mn').textContent=(profiles[me.un]?profiles[me.un].nick:me.nick)+' · @'+me.un;
+ $('#list').innerHTML='';
+ rooms().forEach(k=>{
+  const l=msgsOf(k).slice(-1)[0],d=document.createElement('div');
+  d.className='ch'+(k===act?' on':'');
+  d.innerHTML='<div class="av"></div><div class="mid"><div class="nm"></div><div class="row"><span class="sub"></span></div></div>';
+  const n=title(k),av=d.querySelector('.av');av.style.background=color(avKey(k));av.textContent=n[0].toUpperCase();if(isDm(k)){avSet(av,peer(k));if(pres[peer(k)]&&pres[peer(k)].online)av.insertAdjacentHTML('beforeend','<span class="dot"></span>')}
+  d.querySelector('.nm').textContent=n;
+  d.querySelector('.sub').textContent=l?(k==='fav'||mine(l)?'Вы: ':isDm(k)?'':nickOf(l)+': ')+(l.text||'📷 Фото'):'Нет сообщений';
+  if(unread[k])d.querySelector('.row').insertAdjacentHTML('beforeend','<span class="bd">'+unread[k]+'</span>');
+  d.onclick=()=>{act=k;unread[k]=0;$('#app').classList.add('chat');renderList();renderHead();renderChat()};
+  $('#list').appendChild(d);
+ });
+}
+function renderHead(){
+ const n=title(act);$('#hn').textContent=n;$('#hav').style.background=color(avKey(act));$('#hav').textContent=n[0].toUpperCase();if(isDm(act))avSet($('#hav'),peer(act));
+ $('#hs').textContent=isDm(act)?(seenText(peer(act))?seenText(peer(act))+' · ':'')+'@'+peer(act):isG(act)?'группа · участников: '+mcount(act.slice(2)):act==='fav'?'ваши заметки (только у вас)':'открытая комната: видят все';
+}
+function renderChat(){
+ const box=$('#msgs'),prevTop=box.scrollTop,near=box.scrollHeight-box.scrollTop-box.clientHeight<150,same=box.dataset.room===act;
+ box.dataset.room=act;box.innerHTML='';applyWall();
+ if(replyTo&&replyRoom!==act)clearReply();
+ const arr=msgsOf(act).filter(m=>isDm(act)||act==='fav'||!isBlk(m.un));
+ if(!arr.length)box.innerHTML='<div class="empty">Здесь пока пусто</div>';
+ arr.forEach(m=>{
+  const o=act==='fav'||mine(m),e=document.createElement('div');e.className='m'+(o?' o':'')+(m.sticker?' sk':'');e.dataset.id=m.id||'';
+  if(!o&&!isDm(act)){const s=document.createElement('div');s.className='sn';s.style.color=color(m.un||m.from||'');s.textContent=nickOf(m);if(m.un)s.onclick=()=>showProfile(m.un);e.appendChild(s)}
+  if(m.reply){const q=document.createElement('div');q.className='q';const qn=document.createElement('b');qn.textContent=nickU(m.reply.un)+' ';q.appendChild(qn);q.appendChild(document.createTextNode(m.reply.text||''));q.onclick=()=>{if(Date.now()-(window.lp||0)>700)jumpTo(m.reply.id)};e.appendChild(q)}
+  if(m.photo){const im=document.createElement('img');im.className='ph';loadPhoto(m.photo,im);im.onclick=()=>{if(Date.now()-(window.lp||0)>700)viewImg(im.src)};e.appendChild(im)}
+  if(m.media){const x=m.media;
+   if(x.kind==='voice'){const a=document.createElement('audio');a.controls=true;a.preload='none';a.src=fileUrl(x.id);e.appendChild(a)}
+   else if(x.kind==='video'){const v=document.createElement('video');v.controls=true;v.playsInline=true;v.preload='metadata';v.src=fileUrl(x.id);e.appendChild(v)}
+   else{const l=document.createElement('a');l.className='fl';l.href=fileUrl(x.id);l.target='_blank';l.rel='noopener';l.innerHTML='<span style="font-size:28px">📄</span><span><b></b><i></i></span>';l.querySelector('b').textContent=x.name||'Файл';l.querySelector('i').textContent=fsize(x.size);e.appendChild(l)}}
+  if(m.sticker){const s=document.createElement('div');s.className='stk';s.textContent=m.sticker;e.appendChild(s)}
+  if(m.text)e.appendChild(document.createTextNode(m.text));
+  bindPress(e,()=>openMenu(m));
+  const rs=m.id?reacts.filter(r=>r.mid===m.id):[];
+  if(rs.length){const g={};rs.forEach(r=>{(g[r.emoji]=g[r.emoji]||[]).push(r.un)});const rx=document.createElement('div');rx.className='rx';
+   Object.entries(g).forEach(([em,us])=>{const sp=document.createElement('span');sp.textContent=em+' '+us.length;if(me&&us.includes(me.un))sp.className='me';sp.onclick=()=>{if(Date.now()-(window.lp||0)>700)react(m,em)};rx.appendChild(sp)});e.appendChild(rx)}
+  const t=document.createElement('small');t.textContent=time(m.ts)+(o?' ':'');
+  if(o){const k=document.createElement('span'),rd=act!=='fav'&&isDm(act)&&(reads[peer(act)+'_'+me.un]||0)>=m.ts;k.textContent=rd?'✓✓':'✓';k.style.color=rd?'#3390ec':'';t.appendChild(k)}
+  e.appendChild(t);box.appendChild(e);
+ });
+ box.scrollTop=(near||!same)?box.scrollHeight:prevTop;markRead();renderPin();
+}
+function bindPress(el,fn){let t;const cl=()=>clearTimeout(t),st=()=>{cl();t=setTimeout(()=>{window.lp=Date.now();fn()},450)};
+ el.addEventListener('touchstart',st,{passive:true});el.addEventListener('mousedown',st);
+ ['touchend','touchmove','touchcancel','mouseup','mouseleave'].forEach(ev=>el.addEventListener(ev,cl));
+ el.addEventListener('contextmenu',e=>{e.preventDefault();cl();window.lp=Date.now();fn()})}
+const active=()=>stat.filter(x=>x.exp>Date.now());
+const nickU=u=>aliases[u]||(profiles[u]&&profiles[u].nick)||u;
+function shrink(file){return new Promise((res,rej)=>{
+ const fr=new FileReader();fr.onerror=()=>rej(new Error('Не удалось прочитать файл'));
+ fr.onload=()=>{const img=new Image();img.onerror=()=>rej(new Error('Это не изображение'));
+  img.onload=()=>{let sc=Math.min(1,900/Math.max(img.width,img.height)),w=Math.round(img.width*sc),h=Math.round(img.height*sc),q=.75,d;
+   const draw=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);return c};
+   let c=draw();d=c.toDataURL('image/jpeg',q);
+   while(d.length>190000&&q>.35){q-=.1;d=c.toDataURL('image/jpeg',q)}
+   while(d.length>190000&&w>200){w=Math.round(w*.75);h=Math.round(h*.75);c=draw();d=c.toDataURL('image/jpeg',.6)}
+   res(d)};
+  img.src=fr.result};
+ fr.readAsDataURL(file)})}
+async function savePhoto(f){const d=await shrink(f);const r=await db.collection('photos').add({data:d,un:me.un,ts:Date.now()});return r.id}
+function loadPhoto(id,img){
+ if(photoCache[id]){img.src=photoCache[id];return}
+ db.doc('photos/'+id).get().then(sn=>{if(sn.exists){photoCache[id]=sn.data().data;img.src=photoCache[id]}else img.alt='Фото удалено'}).catch(()=>{});
+}
+$('#att').onclick=()=>{if(act&&act!=='fav')$('#file').click()};
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!db||!me)return;
+ $('#st').textContent='Отправка фото…';
+ try{const id=await savePhoto(f);await db.collection('chat').add({room:act,un:me.un,text:$('#in').value.trim(),photo:id,ts:Date.now()});$('#in').value='';$('#st').textContent='Онлайн'}
+ catch(er){toast('Не удалось отправить фото: '+(er&&er.message||''))}};
+function purge(){if(!db||!me)return;stat.filter(x=>x.un===me.un&&x.exp<=Date.now()&&!purged.has(x.id)).forEach(x=>{purged.add(x.id);db.doc('statuses/'+x.id).delete().catch(()=>{});if(x.photo)db.doc('photos/'+x.photo).delete().catch(()=>{})})}
+function renderStrip(){
+ const box=$('#stp');if(!box||!me)return;box.innerHTML='';
+ const a=active(),us=[...new Set(a.map(x=>x.un))].sort((x,y)=>rk(x)-rk(y));
+ const add=document.createElement('div');add.className='sb';add.innerHTML='<div class="ring dim"><div class="av" style="background:var(--hover);color:var(--acc)">+</div></div><div class="sub">Статус</div>';add.onclick=openCompose;box.appendChild(add);
+ const gb=document.createElement('div');gb.className='sb';gb.innerHTML='<div class="ring dim"><div class="av" style="background:var(--hover);font-size:22px">👥</div></div><div class="sub">Группы</div>';gb.onclick=()=>{$('#sq').value='#';$('#sq').oninput()};box.appendChild(gb);
+ const cbn=document.createElement('div');cbn.className='sb';cbn.innerHTML='<div class="ring dim"><div class="av" style="background:var(--hover);font-size:22px">👤</div></div><div class="sub">Контакты</div>';cbn.onclick=()=>{$('#sq').value='*';$('#sq').oninput()};box.appendChild(cbn);
+ us.forEach(u=>{const unseen=u===me.un||a.some(x=>x.un===u&&!seenSt.has(x.id));
+  const d=document.createElement('div');d.className='sb';d.innerHTML='<div class="ring'+(unseen?'':' dim')+'"><div class="av"></div></div><div class="sub"></div>';
+  const av=d.querySelector('.av');av.style.background=color(u);av.textContent=nickU(u)[0].toUpperCase();avSet(av,u);
+  d.querySelector('.sub').textContent=u===me.un?'Мой':nickU(u);d.onclick=()=>openStatuses(u);box.appendChild(d)});
+}
+setInterval(()=>{renderStrip();purge()},60000);
+let sv={list:[],i:0};
+function openStatuses(u){const l=active().filter(x=>x.un===u).sort((x,y)=>x.ts-y.ts);if(!l.length)return;sv={list:l,i:0};showSt()}
+function showSt(){
+ const x=sv.list[sv.i];if(!seenSt.has(x.id)){seenSt.add(x.id);try{localStorage.setItem('seenst',JSON.stringify([...seenSt].slice(-300)))}catch(e){}renderStrip()}
+ $('#sv').hidden=false;$('#svn').textContent=nickU(x.un)+' · '+time(x.ts)+' · исчезнет в '+time(x.exp);$('#svi').textContent=(sv.i+1)+'/'+sv.list.length;
+ $('#svd').style.display=me&&x.un===me.un?'':'none';
+ const c=$('#svc');c.innerHTML='';
+ if(x.photo){const im=document.createElement('img');loadPhoto(x.photo,im);c.appendChild(im)}
+ if(x.text){const d=document.createElement('div');d.className='svt';d.textContent=x.text;c.appendChild(d)}
+}
+function viewImg(src){sv={list:[],i:0};$('#svn').textContent='';$('#svi').textContent='';$('#svd').style.display='none';const c=$('#svc');c.innerHTML='';const im=document.createElement('img');im.src=src;c.appendChild(im);$('#sv').hidden=false}
+$('#svc').onclick=e=>{if(!sv.list.length||e.target.tagName==='BUTTON')return;
+ if(e.clientX<innerWidth/2){if(sv.i>0){sv.i--;showSt()}}else{if(sv.i<sv.list.length-1){sv.i++;showSt()}else $('#sv').hidden=true}};
+$('#svx').onclick=()=>{$('#sv').hidden=true};
+$('#svd').onclick=()=>{const x=sv.list[sv.i];if(!x||!me||x.un!==me.un)return;
+ db.doc('statuses/'+x.id).delete().catch(()=>{});if(x.photo)db.doc('photos/'+x.photo).delete().catch(()=>{});
+ purged.add(x.id);stat=stat.filter(y=>y.id!==x.id);sv.list.splice(sv.i,1);renderStrip();
+ if(!sv.list.length)$('#sv').hidden=true;else{sv.i=Math.min(sv.i,sv.list.length-1);showSt()}};
+let scFile=null;
+function openCompose(){scFile=null;$('#sct').value='';$('#scp').style.display='none';$('#scm').textContent='';$('#sc').hidden=false}
+$('#scph').onclick=()=>$('#scf').click();
+$('#scf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;scFile=f;const u=URL.createObjectURL(f);const im=$('#scp');im.onerror=()=>{};im.src=u;im.style.display='block'};
+$('#sccl').onclick=()=>{$('#sc').hidden=true};
+$('#scok').onclick=async()=>{
+ const t=$('#sct').value.trim();if(!t&&!scFile)return $('#scm').textContent='Добавьте текст или фото';
+ if(!db||!me)return;$('#scm').textContent='Публикация…';
+ try{const pid=scFile?await savePhoto(scFile):null,now=Date.now(),o={un:me.un,text:t,ts:now,exp:now+864e5};if(pid)o.photo=pid;
+  await db.collection('statuses').add(o);$('#sc').hidden=true}
+ catch(er){$('#scm').textContent='Ошибка: '+(er&&er.message||'нет прав на запись')}};
+try{aliases=JSON.parse(localStorage.getItem('alias')||'{}')}catch(e){}
+async function initAlias(){
+ try{const u=window.claude?await claude.use('user'):null;if(!u)return;const id=await u.id();
+  aliasDoc=db.collection('data/users/'+id).doc('aliases');const sn=await aliasDoc.get();
+  if(sn.exists){aliases={...aliases,...(sn.data().map||{})};ls.set('alias',JSON.stringify(aliases));renderList();renderStrip();if(act){renderHead();renderChat()}}
+  else if(Object.keys(aliases).length)aliasDoc.set({map:aliases}).catch(()=>{});
+ }catch(e){aliasDoc=null}
+}
+function setAlias(un,n){
+ if(n)aliases[un]=n.slice(0,30);else delete aliases[un];
+ ls.set('alias',JSON.stringify(aliases));if(aliasDoc)aliasDoc.set({map:aliases}).catch(()=>{});
+ renderList();renderStrip();if(act){renderHead();renderChat()}if(profOpen===un)showProfile(un);
+}
+function avSet(el,un){const a=profiles[un]&&profiles[un].av;if(a){el.style.background='url('+a+') center/cover';el.textContent=''}}
+function avShrink(file){return new Promise((res,rej)=>{
+ const fr=new FileReader();fr.onerror=()=>rej(new Error('Не удалось прочитать файл'));
+ fr.onload=()=>{const img=new Image();img.onerror=()=>rej(new Error('Это не изображение'));
+  img.onload=()=>{const sz=Math.min(img.width,img.height),c=document.createElement('canvas');let S=160,q=.8,d;
+   const draw=()=>{c.width=S;c.height=S;c.getContext('2d').drawImage(img,(img.width-sz)/2,(img.height-sz)/2,sz,sz,0,0,S,S);return c.toDataURL('image/jpeg',q)};
+   d=draw();while(d.length>30000&&q>.4){q-=.1;d=draw()}while(d.length>30000&&S>64){S=Math.round(S*.8);d=draw()}
+   res(d)};
+  img.src=fr.result};
+ fr.readAsDataURL(file)})}
+$('#avb').onclick=()=>$('#avf').click();
+$('#avf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!me||!db)return;pm('Загрузка фото…');
+ try{const d=await avShrink(f),np={...profiles[me.un],av:d};await db.doc('users/'+me.un).set(np);profiles[me.un]=np;avSet($('#pav'),me.un);renderList();renderStrip();if(act){renderHead();renderChat()}pm('Фото профиля обновлено')}
+ catch(er){pm('Ошибка: '+(er&&er.message||''))}};
+$('#avd').onclick=async()=>{if(!me||!db)return;const {av,...rest}=profiles[me.un];
+ try{await db.doc('users/'+me.un).set(rest);profiles[me.un]=rest;$('#pav').style.background=color(me.un);$('#pav').textContent=rest.nick[0].toUpperCase();renderList();renderStrip();if(act)renderHead();pm('Фото убрано')}
+ catch(er){pm('Ошибка: '+(er&&er.message||''))}};
+$('#pav').onclick=()=>{const a=profOpen&&profiles[profOpen]&&profiles[profOpen].av;if(a)viewImg(a)};
+$('#phb').onclick=async()=>{
+ const p=profiles[me.un],ph=normPhone($('#phs').value);
+ if(!ph)return pm('Введите номер в международном формате, например +79001234567');
+ try{const h=await phHash(ph),ref=db.doc('phones/'+h);
+  if(p.phh===h)return pm('Этот номер уже привязан');
+  const a=await ref.acquire({holder:uid,ttlMs:5000});if(!a.acquired)return pm('Этот номер уже занят');
+  const sn=await ref.get();if(sn.exists&&sn.data().un!==me.un&&profiles[sn.data().un])return pm('Этот номер уже зарегистрирован');
+  await ref.set({un:me.un,ts:Date.now()});
+  if(p.phh)db.doc('phones/'+p.phh).delete().catch(()=>{});
+  const np={...p,ph:true,phh:h};await db.doc('users/'+me.un).set(np);profiles[me.un]=np;$('#phs').value='';showProfile(me.un);pm('Номер привязан');
+ }catch(e){pm('Ошибка: '+(e&&e.message||''))}};
+function toast(t){let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast';document.body.appendChild(e)}e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>{e.style.display='none'},3500)}
+function seenText(u){const p=pres[u];if(!p)return '';if(p.hidden)return 'был(а) недавно';if(p.online)return 'в сети';if(!p.seen)return 'был(а) давно';
+ const m=Math.floor((Date.now()-p.seen)/6e4);if(m<1)return 'был(а) только что';if(m<60)return 'был(а) '+m+' мин. назад';
+ const d=new Date(p.seen);if(d.toDateString()===new Date().toDateString())return 'был(а) сегодня в '+time(p.seen);return 'был(а) '+d.toLocaleDateString('ru')}
+setInterval(()=>{if(act&&isDm(act))renderHead()},30000);
+const isCon=u=>contacts.includes(u),isBlk=u=>blocked.includes(u);
+async function loadPriv(){try{const a=await db.doc('data/users/'+me.un+'/contacts').get(),b=await db.doc('data/users/'+me.un+'/blocked').get();
+ contacts=a.exists?(a.data().list||[]):[];blocked=b.exists?(b.data().list||[]):[];renderList();if(act)renderChat()}catch(e){}}
+async function setList(n,arr){try{await db.doc('data/users/'+me.un+'/'+n).set({list:arr})}catch(e){toast('Не удалось сохранить')}}
+function toggleContact(u){contacts=isCon(u)?contacts.filter(x=>x!==u):[...contacts,u];setList('contacts',contacts);showProfile(profOpen||u);renderList()}
+function toggleBlock(u){blocked=isBlk(u)?blocked.filter(x=>x!==u):[...blocked,u];setList('blocked',blocked);showProfile(profOpen||u);renderList();if(act)renderChat()}
+async function savePriv(){const p=profiles[me.un];try{await db.doc('users/'+me.un).set({...p,showPhone:$('#sshp').checked,hideSeen:$('#shs').checked,dmPolicy:$('#sdm').value});pm('Настройки сохранены')}catch(e){pm(e.message||'Ошибка')}}
+['sshp','shs','sdm'].forEach(i=>{$('#'+i).onchange=savePriv});
+const isFol=u=>!!me&&follows.some(x=>x.follower===me.un&&x.target===u);
+const rk=u=>u===me.un?0:isFol(u)?1:2;
+const joined=g=>!!me&&mem.some(x=>x.gid===g&&x.un===me.un);
+const mcount=g=>mem.filter(x=>x.gid===g).length;
+function openChat(k){act=k;unread[k]=0;$('#sq').value='';$('#sr').innerHTML='';$('#list').style.display='';$('#app').classList.add('chat');renderList();renderHead();renderChat()}
+function updFollow(){
+ const un=profOpen;if(!un||!me)return;
+ const fo=follows.filter(x=>x.target===un).length,fi=follows.filter(x=>x.follower===un).length,own=un===me.un,f=isFol(un),b=$('#pfb');
+ $('#pfc').textContent='Подписчики: '+fo+' · Подписки: '+fi;
+ b.style.display=own?'none':'block';b.textContent=f?'Отписаться':'Подписаться';b.style.background=f?'var(--hover)':'';b.style.color=f?'var(--text)':'';
+ b.onclick=async()=>{const id=me.un+'~'+un;try{if(f){await db.doc('follows/'+id).delete();follows=follows.filter(x=>!(x.follower===me.un&&x.target===un))}else{await db.doc('follows/'+id).set({follower:me.un,target:un,ts:Date.now()});follows.push({follower:me.un,target:un})}updFollow();renderStrip()}catch(e){}};
+}
+async function createGroup(name){
+ const id=Math.random().toString(36).slice(2,8)+Date.now().toString(36);
+ await db.doc('groups/'+id).set({id,name,desc:'',owner:me.un,ts:Date.now()});
+ await db.doc('members/'+id+'_'+me.un).set({gid:id,un:me.un,ts:Date.now()});
+ groups[id]={id,name,desc:'',owner:me.un};mem.push({gid:id,un:me.un});return id;
+}
+let gOpen=null,gDel=false;
+function openGroupInfo(id){if(!groups[id])return;gOpen=id;gDel=false;renderGi();$('#gi').hidden=false}
+function renderGi(){
+ const id=gOpen,g=groups[id];if(!g){$('#gi').hidden=true;return}
+ const own=me&&g.owner===me.un,j=joined(id);
+ $('#gin').textContent=g.name;$('#gid').textContent=g.desc||'Без описания';$('#gic').textContent='Участников: '+mcount(id)+' · владелец @'+g.owner;
+ const box=$('#gim');box.innerHTML='';
+ mem.filter(x=>x.gid===id).forEach(x=>{const r=document.createElement('div');r.className='sub';r.style.cssText='padding:4px 0;cursor:pointer';r.textContent=nickU(x.un)+' · @'+x.un;r.onclick=()=>{$('#gi').hidden=true;showProfile(x.un)};box.appendChild(r)});
+ ['gie','gis','gix'].forEach(i=>{$('#'+i).style.display=own?'block':'none'});
+ if(own&&document.activeElement!==$('#gie'))$('#gie').value=g.desc||'';
+ const b=$('#gij');b.style.display=own?'none':'block';b.textContent=j?'Выйти из группы':'Вступить в группу';
+ b.onclick=async()=>{try{
+  if(j){await db.doc('members/'+id+'_'+me.un).delete();mem=mem.filter(x=>!(x.gid===id&&x.un===me.un));if(act==='g:'+id){act=null;$('#app').classList.remove('chat')}renderList();renderGi()}
+  else{await db.doc('members/'+id+'_'+me.un).set({gid:id,un:me.un,ts:Date.now()});mem.push({gid:id,un:me.un});$('#gi').hidden=true;openChat('g:'+id)}
+ }catch(e){}};
+ $('#gix').textContent=gDel?'Точно удалить? Нажмите ещё раз':'Удалить группу';
+}
+$('#gicl').onclick=()=>{$('#gi').hidden=true};
+$('#gis').onclick=async()=>{const g=groups[gOpen];if(!g)return;try{await db.doc('groups/'+gOpen).set({...g,desc:$('#gie').value.trim().slice(0,200)});$('#gi').hidden=true}catch(e){}};
+$('#gix').onclick=async()=>{
+ if(!gDel){gDel=true;renderGi();return}
+ const id=gOpen;try{await Promise.all(mem.filter(x=>x.gid===id).map(x=>db.doc('members/'+id+'_'+x.un).delete()));await db.doc('groups/'+id).delete()}catch(e){}
+ if(act==='g:'+id){act=null;$('#app').classList.remove('chat')}$('#gi').hidden=true;
+};
+function markRead(){
+ if(!db||!me||!act||!isDm(act)||document.visibilityState!=='visible')return;
+ const pr=peer(act),last=Math.max(0,...(by[act]||[]).filter(m=>m.un===pr).map(m=>m.ts));
+ if(!last||last<=(reads[me.un+'_'+pr]||0)||marked[act]===last)return;
+ marked[act]=last;reads[me.un+'_'+pr]=last;
+ db.doc('reads/'+me.un+'_'+pr).set({reader:me.un,peer:pr,ts:last}).catch(()=>{marked[act]=0});
+}
+document.addEventListener('visibilitychange',()=>{if(act)renderChat()});
+let cm=null;
+const canDel=m=>!!me&&(act==='fav'||(m.id&&(isDm(act)?mine(m):isG(act)?(mine(m)||me.un===ADMIN||(groups[act.slice(2)]||{}).owner===me.un):me.un===ADMIN)));
+function openMenu(m){cm=m;const real=!!m.id&&act!=='fav',re=$('#mre');
+ re.innerHTML='';re.style.display=real?'flex':'none';
+ EMO.forEach(em=>{const b=document.createElement('button');b.textContent=em;b.onclick=()=>{$('#menu').hidden=true;react(m,em)};re.appendChild(b)});
+ $('#mreply').style.display=real?'block':'none';
+ const pinned=pins[act]&&pins[act].mid===m.id;
+ $('#mpin').style.display=real&&canPin(act)?'block':'none';$('#mpin').textContent=pinned?'📌 Открепить':'📌 Закрепить';
+ $('#mrep').style.display=real&&!mine(m)&&m.un&&m.un!==ADMIN?'block':'none';
+ $('#mcopy').style.display=m.text?'block':'none';
+ $('#mdel').style.display=canDel(m)?'block':'none';$('#menu').hidden=false}
+$('#mcancel').onclick=()=>{$('#menu').hidden=true};
+$('#menu').onclick=e=>{if(e.target.id==='menu')$('#menu').hidden=true};
+$('#mcopy').onclick=()=>{try{navigator.clipboard.writeText(cm.text||'')}catch(e){}$('#menu').hidden=true};
+$('#mdel').onclick=async()=>{
+ $('#menu').hidden=true;if(!cm||!canDel(cm))return;
+ if(act==='fav'){fav=fav.filter(x=>x!==cm);ls.set('fav',JSON.stringify(fav));renderList();renderChat();return}
+ if(cm.photo)db.doc('photos/'+cm.photo).delete().catch(()=>{});try{await db.doc('chat/'+cm.id).delete()}catch(e){$('#st').textContent='Не удалось удалить'}
+};
+function openDm(u){const k=dmKey(u);if(!extra.includes(k))extra.push(k);act=k;unread[k]=0;$('#sq').value='';$('#sr').innerHTML='';$('#list').style.display='';$('#app').classList.add('chat');renderList();renderHead();renderChat()}
+$('#sq').oninput=()=>{
+ const raw=$('#sq').value.trim().toLowerCase(),q=raw.replace(/^@/,''),box=$('#sr'),browse=raw==='#';box.innerHTML='';$('#list').style.display=raw?'none':'';
+ if(!raw||!me)return;
+ const item=(bg,ch,name,sub,fn,un)=>{const d=document.createElement('div');d.className='ch';d.innerHTML='<div class="av"></div><div class="mid"><div class="nm"></div><div class="sub"></div></div>';const av=d.querySelector('.av');av.style.background=bg;av.textContent=ch;if(un)avSet(av,un);d.querySelector('.nm').textContent=name;d.querySelector('.sub').textContent=sub;d.onclick=fn;box.appendChild(d)};
+ const head=t=>{const h=document.createElement('div');h.className='sub';h.style.cssText='padding:6px 14px;font-weight:600';h.textContent=t;box.appendChild(h)};
+ if(raw==='*'){head('Контакты');if(!contacts.length)box.insertAdjacentHTML('beforeend','<div class="sub" style="padding:6px 14px">Контактов пока нет. Откройте профиль человека и нажмите «Добавить в контакты».</div>');contacts.forEach(u=>profiles[u]&&item(color(u),nickU(u)[0].toUpperCase(),nickU(u),'@'+u,()=>openDm(u),u));return}
+ const us=browse?[]:Object.keys(profiles).filter(u=>u!==me.un&&(u.includes(q)||(!raw.startsWith('@')&&(nickU(u)+' '+profiles[u].nick).toLowerCase().includes(raw)))).sort((a,b)=>(b.startsWith(q)-a.startsWith(q))||a.localeCompare(b)).slice(0,10);
+ let gs=raw.startsWith('@')?[]:Object.values(groups).filter(g=>browse||g.name.toLowerCase().includes(raw));
+ gs=gs.sort((a,b)=>mcount(b.id)-mcount(a.id)).slice(0,30);
+ if(us.length){head('Люди');us.forEach(u=>item(color(u),nickU(u)[0].toUpperCase(),nickU(u),'@'+u+(isFol(u)?' · вы подписаны':''),()=>openDm(u),u))}
+ if(gs.length){head(browse?'Все группы':'Группы');gs.forEach(g=>item(color(g.name),g.name[0].toUpperCase(),g.name,'👥 '+mcount(g.id)+' участн.'+(joined(g.id)?' · вы в группе':''),()=>joined(g.id)?openChat('g:'+g.id):openGroupInfo(g.id)))}
+ if(!us.length&&!gs.length)box.innerHTML='<div class="sub" style="padding:6px 14px">Ничего не найдено</div>';
+};
+$('#hn').onclick=$('#hav').onclick=()=>{if(!act)return;if(isDm(act))showProfile(peer(act));else if(isG(act))openGroupInfo(act.slice(2))};
+const pm=t=>{$('#pmsg').textContent=t};
+function showProfile(un){
+ const p=profiles[un];if(!p)return;const own=me&&me.un===un;
+ $('#pav').style.background=color(un);$('#pav').textContent=((!own&&aliases[un])||p.nick)[0].toUpperCase();avSet($('#pav'),un);
+ $('#pnick').textContent=(!own&&aliases[un])||p.nick;$('#pun').textContent='@'+un+(un===ADMIN?' · администратор':'')+((!own&&aliases[un])?' · ник: '+p.nick:'');
+ $('#pbio').textContent=p.bio||(own?'':'');
+ $('#pj').textContent='В мессенджере с '+new Date(p.created||Date.now()).toLocaleDateString('ru');
+ $('#pset').style.display=own?'flex':'none';$('#pbio').style.display=own?'none':'block';$('#pdm').style.display=own?'none':'block';$('#pst').style.display=active().some(x=>x.un===un)?'block':'none';$('#pst').onclick=()=>{$('#pf').hidden=true;openStatuses(un)};profOpen=un;updFollow();
+ $('#pct').style.display=own?'none':'block';$('#pct').textContent=isCon(un)?'Убрать из контактов':'Добавить в контакты';$('#pct').onclick=()=>toggleContact(un);
+ $('#pbl').style.display=own?'none':'block';$('#pbl').textContent=isBlk(un)?'Разблокировать':'Заблокировать';$('#pbl').onclick=()=>toggleBlock(un);
+ updBan(un);$('#pph').textContent=p.phone?'Телефон: '+p.phone:(p.ph?'Номер скрыт':'');$('#pse').textContent=own?'':seenText(un);$('#pal').style.display=own?'none':'flex';$('#pali').value=aliases[un]||'';$('#pals').onclick=()=>setAlias(un,$('#pali').value.trim());$('#pdm').onclick=()=>{$('#pf').hidden=true;openDm(un)};
+ if(own){$('#enk').value=p.nick;$('#ebio').value=p.bio||'';
+  $('#pwst').textContent=p.pwh?'Пароль установлен: по нему можно войти с другого устройства':'Не установлен: без пароля войти с другого устройства нельзя';
+  renderReports();$('#sshp').checked=!!p.showPhone;$('#shs').checked=!!p.hideSeen;$('#sdm').value=p.dmPolicy||'all';
+  {const bl=$('#sbl');bl.innerHTML='';if(!blocked.length)bl.textContent='Никого не заблокировано';
+   blocked.forEach(u=>{const r=document.createElement('div');r.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:4px 0';const t=document.createElement('span');t.textContent=nickU(u)+' · @'+u;const b=document.createElement('button');b.textContent='Разблокировать';b.style.fontSize='14px';b.onclick=()=>toggleBlock(u);r.append(t,b);bl.appendChild(r)})}
+  $('#phst').textContent=p.ph?'Номер привязан: по нему можно войти с другого устройства':'Номер не привязан';$('#phb').textContent=p.ph?'Сменить номер':'Привязать номер';$('#pw0').style.display=p.pwh?'':'none';$('#pwdel').style.display='none';$('#theme').value=ls.get('theme')||'auto';pm('')}
+ $('#pf').hidden=false;
+}
+async function saveProfile(){
+ const nk=$('#enk').value.trim();if(!nk)return pm('Введите никнейм');
+ try{await db.doc('users/'+me.un).set({...profiles[me.un],nick:nk,bio:$('#ebio').value.trim().slice(0,200),uid:profiles[me.un].uid});pm('Профиль сохранён')}
+ catch(e){pm('Не удалось сохранить: '+(e&&e.message||''))}
+}
+async function savePw(del){
+ const p=profiles[me.un],n=$('#pw1').value;pm('');
+ try{
+  if(p.pwh&&await hash($('#pw0').value,me.un)!==p.pwh)return pm('Текущий пароль неверный');
+  if(del){const {pwh,...rest}=p;await db.doc('users/'+me.un).set(rest);profiles[me.un]=rest;ls.del('pwh')}
+  else{if(n.length<6)return pm('Пароль: минимум 6 символов');const h=await hash(n,me.un);const np={...p,pwh:h};await db.doc('users/'+me.un).set(np);profiles[me.un]=np;ls.set('pwh',h)}
+  $('#pw0').value=$('#pw1').value='';showProfile(me.un);pm(del?'Пароль убран':'Пароль сохранён');
+ }catch(e){pm('Ошибка: '+(e&&e.message||''))}
+}
+function applyTheme(t){if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t}
+applyTheme(ls.get('theme')||'auto');
+$('#theme').onchange=e=>{ls.set('theme',e.target.value);applyTheme(e.target.value)};
+$('#pwsave').onclick=()=>savePw(false);$('#pwdel').onclick=()=>savePw(true);
+async function send(){
+ const v=$('#in').value.trim();if(!v||!act||!me)return;
+ $('#in').value='';$('#in').style.height='auto';
+ if(me.un===ADMIN&&/^\/(un)?ban(\s|$)/i.test(v))return adminCmd(v);
+ if(act==='fav'){fav.push({un:me.un,text:v,ts:Date.now()});ls.set('fav',JSON.stringify(fav));renderList();renderChat();return}
+ if(!db){$('#st').textContent='Нет подключения';return}
+ if(isDm(act)&&isBlk(peer(act)))return toast('Вы заблокировали этого человека')
+ try{await db.collection('chat').add(withReply({room:act,un:me.un,text:v,ts:Date.now()}));clearReply()}
+ catch(e){toast('Не удалось отправить: '+(e&&e.message||'нет прав на запись'))}
+}
+$('#send').onclick=send;$('#go').onclick=register;
+$('#un').onkeydown=$('#nk').onkeydown=$('#ph').onkeydown=$('#pw').onkeydown=e=>{if(e.key==='Enter')register()};
+$('#me').onclick=()=>me&&showProfile(me.un);
+$('#pclose').onclick=()=>{$('#pf').hidden=true;profOpen=null};$('#psave').onclick=saveProfile;
+$('#pout').onclick=()=>{ls.del('un');ls.del('pwh');me=null;act=null;$('#pf').hidden=true;$('#app').classList.remove('chat');$('#login').style.display='flex'};
+$('#in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+$('#in').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=e.target.scrollHeight+'px'});
+$('#back').onclick=()=>{$('#app').classList.remove('chat');act=null;renderList()};
+$('#nr').onkeydown=async e=>{if(e.key!=='Enter')return;const r=e.target.value.trim().slice(0,40);if(!r||!db||!me)return;e.target.value='';
+ try{const id=await createGroup(r);openChat('g:'+id)}catch(er){$('#st').textContent='Не удалось создать группу'}};
+function applySrv(){let v=$('#srv').value.trim();if(!v)return;if(!/^https?:\/\//.test(v))v=(/^(localhost|\d{1,3}(\.\d{1,3}){3}|[^\/:]*\.local)(:|\/|$)/i.test(v)?'http://':'https://')+v;SRV=v.replace(/\/+$/,'');ls.set('srv',SRV);checkServer()}
+$('#srvb').onclick=()=>{const i=$('#srv');i.style.display=i.style.display==='none'?'':'none';i.value=SRV};
+$('#srv').value=SRV;if(location.protocol==='file:')$('#srv').style.display='';
+async function afterAuth(r){
+ TOKEN=r.token;ls.set('tok',TOKEN);ls.set('un',r.profile.un);profiles[r.profile.un]=r.profile;
+ enter(r.profile.un);await startDb();
+}
+async function register(){
+ const un=$('#un').value.trim().toLowerCase(),nk=$('#nk').value.trim();err('');
+ applySrv();if(lm)return doLogin($('#un').value.trim());
+ if(!/^[a-z][a-z0-9_]{2,19}$/.test(un))return err('Юзернейм: 3–20 символов, только английские буквы, цифры и _, первая — буква');
+ if(!nk||nk.length>30)return err('Введите никнейм до 30 символов');
+ const ph=normPhone($('#ph').value);if(!ph)return err('Введите номер в международном формате, например +79001234567');
+ if($('#pw').value.length<6)return err('Пароль: минимум 6 символов');
+ $('#go').disabled=true;
+ if(!await wakeServer())return err('Сервер не отвечает. Проверьте адрес (⚙), отключите VPN и убедитесь, что сервис на Render запущен'),$('#go').disabled=false;
+ err('');
+ try{await afterAuth(await J('/api/register',{un,nick:nk,phone:ph,pw:$('#pw').value}))}catch(e){err(e.message)}
+ finally{$('#go').disabled=false}
+}
+async function doLogin(id){
+ if(!id||!$('#pw').value)return err('Введите юзернейм или номер и пароль');
+ $('#go').disabled=true;
+ if(!await wakeServer())return err('Сервер не отвечает. Проверьте адрес (⚙), отключите VPN и убедитесь, что сервис на Render запущен'),$('#go').disabled=false;
+ err('');
+ try{await afterAuth(await J('/api/login',{id,pw:$('#pw').value}))}catch(e){err(e.message)}
+ finally{$('#go').disabled=false}
+}
+async function savePw(del){
+ pm('');if(del)return pm('Пароль нельзя убрать');
+ try{await J('/api/password',{old:$('#pw0').value,pw:$('#pw1').value});$('#pw0').value=$('#pw1').value='';pm('Пароль сохранён')}catch(e){pm(e.message)}
+}
+$('#phb').onclick=async()=>{
+ const ph=normPhone($('#phs').value);if(!ph)return pm('Введите номер в международном формате, например +79001234567');
+ try{await J('/api/phone',{phone:ph});$('#phs').value='';pm('Номер привязан')}catch(e){pm(e.message)}
+};
+$('#pout').onclick=async()=>{try{await J('/api/logout')}catch(e){}ls.del('tok');ls.del('un');location.reload()};
+const EMO=['👍','❤️','😂','😮','😢','🔥'];
+const STK=['😀','😂','🥹','😍','😎','🤔','😴','😡','😭','🥳','🤯','🙏','👍','👎','👏','🙌','💪','🔥','❤️','💔','🎉','🎂','🎁','☕','🍕','🐱','🐶','🦊','🐼','🐸','🦄','🌈','⭐','🌙','☀️','🚀','💯','👀','🤝','🫶'];
+const fileUrl=id=>SRV+'/api/file/'+id+'?t='+encodeURIComponent(TOKEN);
+const fsize=n=>n>1048576?(n/1048576).toFixed(1)+' МБ':Math.max(1,Math.round((n||0)/1024))+' КБ';
+const fmtDur=s=>{s=Math.round(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const canPin=r=>!!me&&(isDm(r)||(isG(r)?(me.un===ADMIN||(groups[r.slice(2)]||{}).owner===me.un):me.un===ADMIN));
+function jumpTo(id){const el=document.querySelector('[data-id="'+id+'"]');if(!el)return toast('Сообщение не найдено (оно удалено или слишком старое)');el.scrollIntoView({block:'center'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),1300)}
+// ответы
+function setReply(m){const t=m.text||(m.photo?'📷 Фото':m.sticker?m.sticker:m.media?({voice:'🎤 Голосовое',video:'🎬 Видео',file:'📎 '+m.media.name}[m.media.kind]):'');replyTo={id:m.id,un:m.un,text:t};replyRoom=act;$('#rbt').textContent='Ответ '+nickU(m.un)+': '+t;$('#rb').hidden=false;$('#in').focus()}
+function clearReply(){replyTo=null;$('#rb').hidden=true}
+const withReply=o=>{if(replyTo)o.reply={id:replyTo.id};return o};
+$('#rbx').onclick=clearReply;
+$('#mreply').onclick=()=>{$('#menu').hidden=true;setReply(cm)};
+// реакции
+async function react(m,em){if(!m.id||!db||!me)return;const id=m.id+'~'+me.un,ex=reacts.find(r=>r.mid===m.id&&r.un===me.un);
+ try{reacts=reacts.filter(r=>r!==ex);
+  if(ex&&ex.emoji===em){renderChat();await db.doc('reactions/'+id).delete()}
+  else{reacts.push({mid:m.id,un:me.un,emoji:em});renderChat();await db.doc('reactions/'+id).set({emoji:em})}}
+ catch(e){toast('Не удалось поставить реакцию')}}
+// закрепы
+function renderPin(){const p=pins[act],b=$('#pinb');if(!act||!p){b.hidden=true;return}b.hidden=false;$('#pint').textContent='📌 '+nickU(p.un)+': '+(p.text||'');$('#pinx').style.display=canPin(act)?'':'none'}
+$('#pinb').onclick=e=>{if(e.target.id==='pinx')return;const p=pins[act];if(p)jumpTo(p.mid)};
+$('#pinx').onclick=async()=>{try{await db.doc('pins/'+act).delete()}catch(e){toast('Не удалось открепить')}};
+$('#mpin').onclick=async()=>{$('#menu').hidden=true;const pinned=pins[act]&&pins[act].mid===cm.id;
+ try{if(pinned)await db.doc('pins/'+act).delete();else await db.doc('pins/'+act).set({mid:cm.id})}catch(e){toast(e.message||'Не удалось закрепить')}};
+// файлы, видео, голосовые
+async function upload(blob,kind,name,dur){const r=await fetch(SRV+'/api/upload?'+new URLSearchParams({kind,name,dur:dur||0,type:blob.type||'application/octet-stream'}),{method:'POST',headers:{Authorization:'Bearer '+TOKEN},body:blob});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Ошибка загрузки');return d.id}
+function canSendHere(){if(!act||act==='fav'||!db||!me){toast('Сюда нельзя отправить');return false}if(isDm(act)&&isBlk(peer(act))){toast('Вы заблокировали этого человека');return false}return true}
+async function sendMedia(blob,kind,name,dur){
+ if(!canSendHere())return;toast('Отправка…');
+ try{const id=await upload(blob,kind,name,dur);await db.collection('chat').add(withReply({room:act,un:me.un,text:$('#in').value.trim(),media:{id},ts:Date.now()}));$('#in').value='';syncSend();clearReply();toast('Отправлено')}
+ catch(e){toast('Не удалось отправить: '+e.message)}
+}
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!canSendHere())return;
+ if(f.type.startsWith('image/')){toast('Отправка фото…');
+  try{const id=await savePhoto(f);await db.collection('chat').add(withReply({room:act,un:me.un,text:$('#in').value.trim(),photo:id,ts:Date.now()}));$('#in').value='';syncSend();clearReply();toast('Отправлено')}
+  catch(er){toast('Не удалось отправить фото: '+(er&&er.message||''))}}
+ else sendMedia(f,f.type.startsWith('video/')?'video':'file',f.name,0)};
+let rc=null;
+async function recStart(){
+ if(!canSendHere())return;
+ if(!navigator.mediaDevices||!window.MediaRecorder)return toast('Запись голоса не поддерживается на этом устройстве');
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:true});
+  const mt=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const mr=new MediaRecorder(st,mt?{mimeType:mt}:{}),chunks=[];mr.ondataavailable=ev=>{if(ev.data.size)chunks.push(ev.data)};
+  rc={mr,st,chunks,t0:Date.now(),mt:mr.mimeType||mt||'audio/webm'};rc.timer=setInterval(()=>{$('#rect').textContent=fmtDur((Date.now()-rc.t0)/1000)},250);
+  mr.start();$('#rect').textContent='0:00';$('#rec').hidden=false;$('#bar').style.display='none'}
+ catch(e){toast('Нет доступа к микрофону')}
+}
+function recStop(send){
+ if(!rc)return;const r=rc;rc=null;clearInterval(r.timer);$('#rec').hidden=true;$('#bar').style.display='';
+ r.mr.onstop=()=>{r.st.getTracks().forEach(t=>t.stop());if(!send)return;const dur=Math.round((Date.now()-r.t0)/1000);if(dur<1)return toast('Слишком короткое сообщение');
+  const ext=r.mt.includes('mp4')?'m4a':r.mt.includes('ogg')?'ogg':'webm';sendMedia(new Blob(r.chunks,{type:r.mt}),'voice','Голосовое.'+ext,dur)};
+ r.mr.stop();
+}
+$('#mic').onclick=recStart;$('#recx').onclick=()=>recStop(false);$('#recs').onclick=()=>recStop(true);
+function syncSend(){const has=!!$('#in').value.trim();$('#send').style.display=has?'':'none';$('#mic').style.display=has?'none':''}
+$('#in').addEventListener('input',syncSend);$('#in').addEventListener('keyup',syncSend);$('#send').addEventListener('click',()=>setTimeout(syncSend,0));
+// стикеры
+$('#stk').onclick=()=>{const p=$('#spn');if(!p.children.length)STK.forEach(s=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>sendSticker(s);p.appendChild(b)});p.hidden=!p.hidden};
+async function sendSticker(s){if(!canSendHere())return;$('#spn').hidden=true;
+ try{await db.collection('chat').add(withReply({room:act,un:me.un,text:'',sticker:s,ts:Date.now()}));clearReply()}catch(e){toast('Не удалось отправить: '+e.message)}}
+// обои
+const WP={default:'',sky:'linear-gradient(160deg,#a1c4fd,#c2e9fb)',sunset:'linear-gradient(160deg,#fbc2eb,#a6c1ee)',mint:'linear-gradient(160deg,#c1dfc4,#deecdd)',night:'linear-gradient(160deg,#0f2027,#2c5364)',peach:'linear-gradient(160deg,#ffecd2,#fcb69f)',grape:'linear-gradient(160deg,#667eea,#764ba2)',dots:'radial-gradient(#0003 1.5px,transparent 1.5px) 0 0/18px 18px,#dfe9d5'};
+let walls={def:'default',rooms:{}};try{walls=JSON.parse(localStorage.getItem('walls'))||walls}catch(e){}
+const wallOf=r=>(walls.rooms&&walls.rooms[r])||walls.def||'default';
+const bgOf=id=>{if(id==='img'){const d=ls.get('wallimg');return d?'url('+d+') center/cover':''}return WP[id]||''};
+function applyWall(){$('#msgs').style.background=act?bgOf(wallOf(act)):''}
+function pickWall(k){if($('#wpo').checked){walls.rooms=walls.rooms||{};walls.rooms[act]=k}else{walls.def=k;delete walls.rooms[act]}ls.set('walls',JSON.stringify(walls));applyWall();renderWpg()}
+function renderWpg(){const g=$('#wpg');g.innerHTML='';const cur=wallOf(act);
+ [...Object.keys(WP),...(ls.get('wallimg')?['img']:[])].forEach(k=>{const d=document.createElement('div');d.style.background=bgOf(k)||'var(--chatbg)';if(k===cur)d.className='on';d.onclick=()=>pickWall(k);g.appendChild(d)})}
+$('#wpb').onclick=()=>{if(!act)return;renderWpg();$('#wp').hidden=false};
+$('#wpc').onclick=()=>{$('#wp').hidden=true};
+$('#wpu').onclick=()=>$('#wpf').click();
+$('#wpf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=await shrink(f);ls.set('wallimg',d);pickWall('img')}catch(er){toast('Не удалось установить обои')}};
+$('#wpr').onclick=()=>{if($('#wpo').checked)delete walls.rooms[act];else{walls={def:'default',rooms:{}}}ls.set('walls',JSON.stringify(walls));applyWall();renderWpg()};
+const banAct=b=>!!b&&(!b.until||b.until>Date.now());
+function parseDur(t){t=String(t).toLowerCase();if(/^(навсегда|perm|forever|inf)$/.test(t))return 0;const m=/^(\d+)\s*(s|sec|с|сек|m|min|м|мин|h|ч|час|d|д|дн)?$/.exec(t);if(!m)return null;
+ const k={s:1,sec:1,'с':1,'сек':1,m:60,min:60,'м':60,'мин':60,h:3600,'ч':3600,'час':3600,d:86400,'д':86400,'дн':86400}[m[2]||'s'];return +m[1]*k*1000}
+function durText(ms){if(!ms)return 'навсегда';const s=Math.max(1,Math.round(ms/1000));return s<60?s+' сек.':s<3600?Math.round(s/60)+' мин.':s<86400?Math.round(s/3600)+' ч.':Math.round(s/86400)+' дн.'}
+async function adminCmd(v){
+ const un0=/^\/unban/i.test(v);let rest=v.replace(/^\/(un)?ban\s*/i,''),target=null;
+ const m=/^@([a-z0-9_]+)\s*/i.exec(rest);
+ if(m){target=m[1].toLowerCase();rest=rest.slice(m[0].length)}else if(isDm(act))target=peer(act);
+ if(!target)return toast('Укажите @юзернейм: /ban @юзернейм 10s причина');
+ try{
+  if(un0){await J('/api/unban',{un:target});return toast('Бан снят с @'+target)}
+  const tm=/^(\S+)\s*/.exec(rest);if(!tm)return toast('Формат: /ban 10s причина');
+  const ms=parseDur(tm[1]);if(ms===null)return toast('Не понял время «'+tm[1]+'». Примеры: 10s, 5m, 2h, 7d, навсегда');
+  const reason=rest.slice(tm[0].length).replace(/^причина:?\s*/i,'').trim();
+  await J('/api/ban',{un:target,ms,reason});toast('@'+target+' забанен: '+durText(ms)+(reason?'. Причина: '+reason:''));
+ }catch(e){toast(e.message)}
+}
+function updBan(un){const rp=$('#prp');rp.style.display=(me&&me.un!==un&&un!==ADMIN)?'block':'none';rp.onclick=()=>openReport(un);
+ const show=!!me&&me.un===ADMIN&&me.un!==un;$('#pban').style.display=show?'flex':'none';if(!show)return;
+ const b=profiles[un]&&profiles[un].ban,on=banAct(b);
+ $('#pbs').textContent=on?'Забанен '+(b.until?'до '+new Date(b.until).toLocaleString('ru'):'навсегда')+(b.reason?'. Причина: '+b.reason:''):'Не забанен';$('#pbu').style.display=on?'':'none'}
+$('#pbb').onclick=async()=>{const txt=$('#pbt').value.trim(),ms=parseDur(txt);if(!txt||ms===null)return toast('Укажите время: 10s, 5m, 2h, 7d или навсегда');
+ try{await J('/api/ban',{un:profOpen,ms,reason:$('#pbr').value.trim()});toast('Забанен: '+durText(ms));$('#pbt').value=$('#pbr').value=''}catch(e){toast(e.message)}};
+$('#pbu').onclick=async()=>{try{await J('/api/unban',{un:profOpen});toast('Бан снят')}catch(e){toast(e.message)}};
+function renderBan(){const b=me&&profiles[me.un]&&profiles[me.un].ban,el=$('#banb');
+ if(banAct(b)){el.hidden=false;el.textContent='Вы забанены '+(b.until?'ещё на '+durText(b.until-Date.now()):'навсегда')+(b.reason?' — причина: '+b.reason:'')}else el.hidden=true}
+setInterval(renderBan,1000);
+function openReport(target,mid){rpTarget=target;rpMid=mid||null;$('#rpt').textContent='Жалоба на '+nickU(target)+' (@'+target+')';$('#rpx').value='';$('#menu').hidden=true;$('#rp').hidden=false}
+$('#mrep').onclick=()=>{$('#menu').hidden=true;openReport(cm.un,cm.id)};
+$('#rpcl').onclick=()=>{$('#rp').hidden=true};
+$('#rpok').onclick=async()=>{const reason=$('#rpx').value.trim();if(reason.length<3)return toast('Опишите причину (минимум 3 символа)');
+ try{const o={target:rpTarget,reason};if(rpMid)o.mid=rpMid;await db.collection('reports').add(o);$('#rp').hidden=true;toast('Жалоба отправлена администратору')}
+ catch(e){toast(e.message||'Не удалось отправить жалобу')}};
+function renderReports(){
+ const adm=!!me&&me.un===ADMIN;$('#rph').style.display=adm?'':'none';$('#rpl').style.display=adm?'':'none';
+ $('#rpb').textContent=adm&&reports.length?'🚩'+reports.length:'';
+ if(!adm)return;const box=$('#rpl');box.innerHTML='';if(!reports.length){box.textContent='Жалоб нет';return}
+ reports.forEach(r=>{const d=document.createElement('div');d.style.cssText='border-top:1px solid var(--line);padding:8px 0';
+  const h=document.createElement('div');h.style.cssText='font-weight:600;color:var(--text)';h.textContent=nickU(r.from)+' → '+nickU(r.target)+' (@'+r.target+')';
+  const t=document.createElement('div');t.textContent=new Date(r.ts).toLocaleString('ru')+(r.room?' · '+(isDm(r.room)?'личный чат':isG(r.room)?'группа':'общий чат'):'');
+  const rs=document.createElement('div');rs.style.color='var(--text)';rs.textContent='Причина: '+r.reason;d.append(h,t,rs);
+  if(r.snippet){const q=document.createElement('div');q.className='q';q.textContent='Сообщение: '+r.snippet;d.appendChild(q)}
+  const bt=document.createElement('div');bt.style.cssText='display:flex;gap:8px;margin-top:6px';
+  const b1=document.createElement('button');b1.textContent='Профиль / бан';b1.className='pb';b1.style.cssText='padding:6px 10px;font-size:14px';b1.onclick=()=>showProfile(r.target);
+  const b2=document.createElement('button');b2.textContent='Закрыть жалобу';b2.style.cssText='font-size:14px;padding:6px 10px';b2.onclick=()=>db.doc('reports/'+r.id).delete().catch(()=>toast('Не удалось закрыть'));
+  bt.append(b1,b2);d.appendChild(bt);box.appendChild(d)});
+}
+async function wakeServer(){
+ for(let i=0;i<22;i++){
+  try{const r=await fetch(SRV+'/api/version',{cache:'no-store'}),d=await r.json();if(d&&d.v)return true}catch(e){}
+  err('Сервер просыпается (бесплатный хостинг), подождите… '+(i+1)+'/22');await new Promise(r=>setTimeout(r,3500));
+ }
+ return false}
+async function checkServer(){const el=$('#srvs');
+ if(location.protocol==='file:'&&!SRV){el.style.color='#e53935';el.textContent='Укажите адрес сервера (кнопка ⚙ ниже)';return}
+ try{const r=await fetch(SRV+'/api/version'),d=await r.json();
+  if(d.v===VER){el.style.color='#4caf50';el.textContent='Сервер на связи ✓';if(d.ephemeral){el.style.color='#e6a700';el.textContent='⚠ На этом сервере нет постоянного хранилища: аккаунты и сообщения пропадают при перезапуске. Подключите Upstash (см. README, раздел «Хранилище»)'}if(DEFAULT_SERVER&&SRV===DEFAULT_SERVER){$('#srvb').style.display='none';$('#srv').style.display='none'}}
+  else{el.style.color='#e53935';el.textContent='Версии не совпадают: приложение '+VER+', сервер '+(d.v||'старая')+'. Замените server.js и index.html на сервере файлами одной версии и перезапустите сервер'}}
+ catch(e){if((window.__cs=(window.__cs||0)+1)<=15){el.style.color='#e6a700';el.textContent='Сервер просыпается, подождите (на бесплатном хостинге это может занять до минуты)…';setTimeout(checkServer,4000);return}
+  el.style.color='#e53935';el.textContent='Нет связи с сервером'+(SRV?' ('+SRV+')':'')+'. Проверьте адрес (⚙) и что сервер запущен';$('#srv').style.display=''}}
+$('#srv').onchange=applySrv;
+checkServer();
+try{if(localStorage.getItem('lost')){localStorage.removeItem('lost');err('Вы вышли из аккаунта: сервер был перезапущен или сессия устарела. Войдите снова. Если аккаунта нет, данные на сервере сбросились (нужно хранилище Upstash)')}}catch(e){}
+(async()=>{if(!TOKEN)return;try{const r=await J('/api/me');await afterAuth({token:TOKEN,profile:r.profile})}catch(e){ls.del('tok');TOKEN=''}})();
+</script>
+</body>
+</html>
